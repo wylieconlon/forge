@@ -684,6 +684,23 @@ public class GameSimulationTest extends SimulationTest {
     }
 
     @Test
+    public void testCopyWhenARememberedTokenHasDied() {
+        Game game = initAndCreateGame();
+        Player p = game.getPlayers().get(1);
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN1, p);
+        Card stairwell = addCard("Tombstone Stairwell", p);
+        Card token = addToken("tombspawn", p);
+        stairwell.addRemembered(token);
+
+        // a token that leaves the battlefield is in no zone's list, though it still points to the zone it went to
+        game.getAction().moveToGraveyard(token, null);
+        AssertJUnit.assertFalse(token.getZone().contains(token));
+
+        Game copy = new GameCopier(game).makeCopy();
+        AssertJUnit.assertFalse(findCardWithName(copy, "Tombstone Stairwell").hasRemembered());
+    }
+
+    @Test
     public void testMarkedDamage() {
         // Marked damage is important, as it's used during the AI declare
         // attackers logic which affects game state score - since P/T boosts

@@ -175,8 +175,10 @@ public class GameCopier {
                     if (o instanceof GameObject) {
                         // Sometimes, a spell can "remember" a token card that's not in any zone
                         // (and thus wouldn't have been copied) - for example Swords to Plowshares
-                        // remembering its target for LKI. Skip these to not crash in find().
-                        if (o instanceof Card && ((Card)o).getZone() == null) {
+                        // remembering its target for LKI, or Tombstone Stairwell remembering a token
+                        // that died (it still points to the graveyard, but isn't in it). Skip these
+                        // to not crash in find().
+                        if (o instanceof Card && (((Card) o).getZone() == null || !((Card) o).getZone().contains((Card) o))) {
                            continue;
                         }
                         // The same for an ability (a spell remembering itself or the ability that created it): the copy of
