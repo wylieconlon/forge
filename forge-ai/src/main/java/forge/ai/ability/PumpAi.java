@@ -631,7 +631,7 @@ public class PumpAi extends PumpAiBase {
         }
 
         if (!sa.usesTargeting()) {
-            if (mandatory) {
+            if (mandatory || pumpsOnlyOwnSide(ai, sa, attack, defense)) {
                 return new AiAbilityDecision(100, AiPlayDecision.WillPlay);
             }
             return new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
@@ -642,6 +642,24 @@ public class PumpAi extends PumpAiBase {
         }
 
         return new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
+    }
+
+    /**
+     * An untargeted pump of only the AI and its own cards, with no penalty, never hurts it, so a permanent with one as
+     * a mandatory enters trigger (The One Ring, a creature that pumps itself as it enters) is not held back for it.
+     */
+    private static boolean pumpsOnlyOwnSide(final Player ai, final SpellAbility sa, final int attack, final int defense) {
+        if (sa.isCurse() || attack < 0 || defense < 0) {
+            return false;
+        }
+        final Card host = sa.getHostCard();
+        final String defined = sa.getParamOrDefault("Defined", "Self");
+        final List<Player> players = AbilityUtils.getDefinedPlayers(host, defined, sa);
+        final List<Card> cards = AbilityUtils.getDefinedCards(host, defined, sa);
+        if (players.isEmpty() && cards.isEmpty()) {
+            return false;
+        }
+        return players.stream().allMatch(ai::equals) && cards.stream().allMatch(c -> ai.equals(c.getController()));
     }
 
     @Override
