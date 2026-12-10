@@ -1322,7 +1322,7 @@ public class ChangeZoneAi extends SpellAbilityAi {
             // if it's blink or bounce, try to save my about to die stuff
             final boolean blink = (destination.equals(ZoneType.Exile) && (subApi == ApiType.DelayedTrigger
                     || "DelayedBlink".equals(sa.getParam("AILogic")) || (subApi == ApiType.ChangeZone && subAffected.equals("Remembered"))));
-            if ((destination.equals(ZoneType.Hand) || blink) && sa.getMinTargets() <= 1) {
+            if ((destination.equals(ZoneType.Hand) || blink) && (sa.getMinTargets() <= 1 || blink)) {
                 // save my about to die stuff
                 Card tobounce = canBouncePermanent(ai, sa, list);
                 if (tobounce != null) {
@@ -1331,6 +1331,10 @@ public class ChangeZoneAi extends SpellAbilityAi {
                     }
 
                     sa.getTargets().add(tobounce);
+                    if (!addHarmlessBlinkTargets(ai, sa, list)) {
+                        sa.resetTargets();
+                        return false;
+                    }
 
                     boolean saheeliFelidarCombo = ComputerUtilAbility.getAbilitySourceName(sa).equals("Felidar Guardian")
                             && tobounce.getName().equals("Saheeli Rai")
@@ -1363,7 +1367,10 @@ public class ChangeZoneAi extends SpellAbilityAi {
                                 sa.getTargets().add(choice);
                                 blinkTargets.remove(choice);
                             }
-                            return true;
+                            if (addHarmlessBlinkTargets(ai, sa, list)) {
+                                return true;
+                            }
+                            sa.resetTargets();
                         }
                     }
                 }
@@ -1852,6 +1859,33 @@ public class ChangeZoneAi extends SpellAbilityAi {
      * @param list possible targets
      * @return target to bounce, null if no good targets
      */
+    /**
+     * A blink that needs more targets than the ones worth blinking (Ghostly Flicker takes exactly two) fills the rest
+     * with permanents of the AI's that lose nothing by it: tapped lands first (they come back untapped), then other
+     * lands, then other permanents without counters or attachments. A creature is only taken outside the AI's turn
+     * before its combat, when coming back summoning sick costs nothing. Returns whether the minimum is reached.
+     */
+    private static boolean addHarmlessBlinkTargets(final Player ai, final SpellAbility sa, final CardCollectionView list) {
+        if (sa.getTargets().size() >= sa.getMinTargets()) {
+            return true;
+        }
+        final PhaseHandler ph = ai.getGame().getPhaseHandler();
+        final boolean creatureLosesItsAttack = ph.isPlayerTurn(ai) && ph.getPhase().isBefore(PhaseType.COMBAT_DECLARE_ATTACKERS);
+        final CardCollection fillers = CardLists.filter(list, c -> ai.equals(c.getController()) && ai.equals(c.getOwner())
+                && !c.isToken() && !sa.getTargets().contains(c) && !c.hasCounters() && !c.isAttachedToEntity()
+                && !c.hasCardAttachments() && !(c.isCreature() && creatureLosesItsAttack));
+        fillers.sort(Comparator.comparingInt((Card c) -> c.isLand() ? (c.isTapped() ? 0 : 1) : c.isCreature() ? 3 : 2));
+        for (final Card c : fillers) {
+            if (sa.getTargets().size() >= sa.getMinTargets() || !sa.canAddMoreTarget()) {
+                break;
+            }
+            if (sa.canTarget(c)) {
+                sa.getTargets().add(c);
+            }
+        }
+        return sa.getTargets().size() >= sa.getMinTargets();
+    }
+
     private static Card canBouncePermanent(final Player ai, SpellAbility sa, CardCollectionView list) {
         Game game = ai.getGame();
         // filter out untargetables

@@ -1636,6 +1636,14 @@ public class AiReportScenarioTest extends AITest {
                 c -> { c.bf("Doorkeeper Thrull", c.opp); c.bf("Quantum Riddler", c.ai); c.bf("Plains", c.ai); c.hand("Ephemerate", c.ai); }));
         l.add(play("13011-protection", "Ephemerate still saves a creature from removal while ETB triggers are disabled", Fid.APPROX, M1, false, "Ephemerate",
                 c -> { c.bf("Doorkeeper Thrull", c.opp); c.bf("Plains", c.ai); final Card bears = c.bf("Grizzly Bears", c.ai); c.hand("Ephemerate", c.ai); c.stack(c.opp, "Lightning Bolt", bears); }));
+        l.add(play("ghostly-flicker-etb", "Ghostly Flicker with two creatures whose enter triggers draw cards", Fid.APPROX, "MAIN2", true, "Ghostly Flicker",
+                c -> { c.bf("Island", 3, c.ai); c.bf("Mulldrifter", 2, c.ai); c.hand("Ghostly Flicker", c.ai); }));
+        l.add(play("ghostly-flicker-save", "Ghostly Flicker saves a creature from removal", Fid.APPROX, M1, false, "Ghostly Flicker",
+                c -> { c.bf("Island", 3, c.ai); final Card bears = c.bf("Grizzly Bears", c.ai); c.bf("Grizzly Bears", c.ai); c.hand("Ghostly Flicker", c.ai); c.stack(c.opp, "Lightning Bolt", bears); }));
+        l.add(noPlay("ghostly-flicker-idle", "control: Ghostly Flicker with nothing to gain from blinking", Fid.APPROX, "MAIN2", true, "Ghostly Flicker",
+                c -> { c.bf("Island", 3, c.ai); c.bf("Grizzly Bears", 2, c.ai); c.hand("Ghostly Flicker", c.ai); }));
+        l.add(play("conjurers-closet", "Conjurer's Closet with a creature whose enter trigger draws cards", Fid.APPROX, "MAIN2", true, "Conjurer's Closet",
+                c -> { c.bf("Island", 5, c.ai); c.bf("Mulldrifter", c.ai); c.hand("Conjurer's Closet", c.ai); }));
         l.add(noPlay("12930-ephemerate", "Ephemerate in its own upkeep with a Grizzly Bears to blink: wait for the main phase", Fid.APPROX, "UPKEEP", true, "Ephemerate",
                 c -> { c.bf("Grizzly Bears", c.ai); c.bf("Plains", c.ai); c.hand("Ephemerate", c.ai); }));
         l.add(noPlay("12930-kozileks-command", "Kozilek's Command in the player's draw step with a creature to exile: not now", Fid.APPROX, "DRAW", false, "Kozilek's Command",
