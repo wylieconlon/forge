@@ -129,6 +129,10 @@ public class UntapAi extends SpellAbilityAi {
             if ("Never".equals(sa.getParam("AILogic"))) {
                 return new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
             }
+            if (sa.hasParam("UntapUpTo")) {
+                // "untap up to N lands": the cards are chosen on resolution, and choosing none is allowed
+                return new AiAbilityDecision(100, AiPlayDecision.WillPlay);
+            }
 
             final List<Card> pDefined = AbilityUtils.getDefinedCards(sa.getHostCard(), sa.getParam("Defined"), sa);
             if (pDefined.isEmpty() || (pDefined.get(0).isTapped() && pDefined.get(0).getController() == ai)) {

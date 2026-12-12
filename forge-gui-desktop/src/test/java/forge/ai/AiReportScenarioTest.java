@@ -642,6 +642,9 @@ public class AiReportScenarioTest extends AITest {
                 c -> c.landPlays().stream().anyMatch(k -> k.getName().equals("Azorius Chancery")) ? null : "Chancery not chosen as land drop"));
         l.add(play("4359", "suspending Restore Balance with one land", Fid.EXACT, "MAIN2", true, "Restore Balance",
                 c -> { c.bf("Plains", c.ai); c.hand("Restore Balance", c.ai); c.bf("Grizzly Bears", c.opp); c.bf("Grizzly Bears", c.opp); }));
+        // "untap up to five lands" picks the lands on resolution: the drake itself, untapped in hand, is not what it untaps
+        l.add(play("untap-up-to", "Peregrine Drake with exactly its five lands", Fid.EXACT, "MAIN2", true, "Peregrine Drake",
+                c -> { c.bf("Island", 5, c.ai); c.hand("Peregrine Drake", c.ai); }));
         l.add(play("4464", "protection trick against a burn spell aimed at the AI's creature", Fid.APPROX, M1, false, "Gods Willing",
                 c -> { c.bf("Plains", c.ai); c.hand("Gods Willing", c.ai); final Card birds = c.bf("Birds of Paradise", c.ai); /* Serra Angel (4 toughness) survives a Bolt, so nothing to save */ c.stack(c.opp, "Lightning Bolt", birds); }));
         l.add(play("5897", "Invert Polarity against a burn spell", Fid.APPROX, M1, false, "Invert Polarity",
