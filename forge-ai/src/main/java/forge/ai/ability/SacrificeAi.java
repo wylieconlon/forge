@@ -180,6 +180,15 @@ public class SacrificeAi extends SpellAbilityAi {
         return new AiAbilityDecision(100, AiPlayDecision.WillPlay);
     }
 
+    /**
+     * "You may sacrifice" that the AI itself chooses on resolution (Exploit, Devour): putting it on the stack costs
+     * nothing, since confirmAction (or the Devour choice) can still decline.
+     */
+    @Override
+    public boolean isHarmlessWhenForced(final Player ai, final SpellAbility sa) {
+        return sa.hasParam("Optional") && !sa.usesTargeting() && "You".equals(sa.getParamOrDefault("Defined", "You"));
+    }
+
     @Override
     public boolean confirmAction(Player player, SpellAbility sa, PlayerActionConfirmMode mode, String message, Map<String, Object> params) {
         if ("BirthingRitual".equals(sa.getParam("AILogic"))) {

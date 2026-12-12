@@ -364,7 +364,7 @@ public class AiController {
                 exSA = exSA.copy(activator);
 
                 // These checks only work if the Executing SpellAbility is an Ability_Sub.
-                if (exSA instanceof AbilitySub && !doTrigger(exSA, false)) {
+                if (exSA instanceof AbilitySub && !doTrigger(exSA, false) && !(api == null && isHarmlessWhenForced(exSA))) {
                     return false;
                 }
             }

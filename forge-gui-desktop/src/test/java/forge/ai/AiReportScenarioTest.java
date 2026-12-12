@@ -633,6 +633,11 @@ public class AiReportScenarioTest extends AITest {
                 c -> { c.bf("Plains", 3, c.ai); c.hand("Solitary Confinement", c.ai); c.hand("Grizzly Bears", c.ai); c.hand("Wurmcoil Engine", c.ai); c.bf("Grizzly Bears", c.opp); }));
         l.add(play("4279", "Forge Anew with an equipment in play", Fid.APPROX, "MAIN2", true, "Forge Anew",
                 c -> { c.bf("Plains", 4, c.ai); c.hand("Forge Anew", c.ai); c.gy("Bonesplitter", c.ai); /* its enter trigger needs an Equipment in the graveyard */ c.bf("Grizzly Bears", c.ai); }));
+        // Exploit and Devour are "you may sacrifice": the AI casts the creature and decides on resolution what, if anything, to sacrifice
+        l.add(play("exploit", "Fell Stinger with a Grizzly Bears it need not sacrifice", Fid.EXACT, "MAIN2", true, "Fell Stinger",
+                c -> { c.bf("Swamp", 3, c.ai); c.hand("Fell Stinger", c.ai); c.bf("Grizzly Bears", c.ai); }));
+        l.add(play("devour", "Fell Beast of Mordor with a Grizzly Bears it need not devour", Fid.EXACT, "MAIN2", true, "Fell Beast of Mordor",
+                c -> { c.bf("Swamp", 4, c.ai); c.hand("Fell Beast of Mordor", c.ai); c.bf("Grizzly Bears", c.ai); }));
         l.add(play("4279", "Springleaf Drum with a creature to tap", Fid.EXACT, "MAIN2", true, "Springleaf Drum",
                 c -> { c.bf("Forest", 2, c.ai); c.hand("Springleaf Drum", c.ai); c.bf("Grizzly Bears", c.ai); }));
         l.add(play("4302", "Unmoored Ego against a full hand", Fid.EXACT, M1, true, "Unmoored Ego",
