@@ -21,6 +21,8 @@ import forge.game.keyword.Keyword;
 import forge.game.phase.PhaseType;
 import forge.game.player.Player;
 import forge.game.spellability.SpellAbility;
+import forge.game.trigger.Trigger;
+import forge.game.trigger.TriggerType;
 import forge.game.zone.ZoneType;
 import org.testng.annotations.Test;
 import org.testng.annotations.DataProvider;
@@ -63,6 +65,31 @@ public class CountersPutAiTest extends SimulationTest {
         AiPlayDecision decision = aiLogic.canPlayWithSubs(ai, powerUpSA).decision();
         assertEquals("AI should activate Power-Up to save its attacker and win combat",
                 AiPlayDecision.WillPlay, decision);
+    }
+
+    @Test
+    public void testForcedM1M1CountersGoOnTheCreatureThatSurvivesThem() {
+        Game game = initAndCreateGame();
+        Player ai = game.getPlayers().get(1);
+
+        // Plague Belcher (5/4) has entered next to a Grizzly Bears: its two -1/-1 counters must go on a creature the AI
+        // controls. On the Bears they kill it; on the Belcher they leave a 3/2.
+        addCard("Grizzly Bears", ai);
+        Card belcher = addCard("Plague Belcher", ai);
+        game.getAction().checkStateEffects(true);
+
+        SpellAbility enters = null;
+        for (final Trigger tr : belcher.getTriggers()) {
+            if (tr.getMode() == TriggerType.ChangesZone && "Battlefield".equals(tr.getParam("Destination"))) {
+                enters = tr.ensureAbility().copy(ai);
+                enters.setTrigger(tr);
+            }
+        }
+        assertNotNull(enters);
+        enters.setActivatingPlayer(ai);
+
+        assertTrue(SpellApiToAi.Converter.get(ApiType.PutCounter).doTrigger(ai, enters, true));
+        assertEquals("the counters go on the creature that survives them", belcher, enters.getTargetCard());
     }
 
     private SpellAbility counterAbility(final Card source, final Player ai) {

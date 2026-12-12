@@ -883,6 +883,11 @@ public class AiReportScenarioTest extends AITest {
                 c -> { c.bf("Ifnir Deadlands", c.ai); c.bf("Swamp", 2, c.ai); c.bf("Eldrazi Temple", 2, c.ai); c.bf("Grizzly Bears", c.opp); }));
         l.add(noPlay("13046-no-target", "control: Ifnir Deadlands is not sacrificed when they have no creature", Fid.EXACT, M1, true, "Ifnir Deadlands",
                 c -> { c.bf("Ifnir Deadlands", c.ai); c.bf("Swamp", 2, c.ai); c.bf("Eldrazi Temple", 2, c.ai); }));
+        // -1/-1 counters the controller must put on its own creature are a printed cost when a creature survives them; good counters with nothing to get them yet do nothing
+        l.add(play("etb-m1m1-self", "Plague Belcher, which can take its own -1/-1 counters", Fid.EXACT, "MAIN2", true, "Plague Belcher",
+                c -> { c.bf("Swamp", 3, c.ai); c.hand("Plague Belcher", c.ai); c.bf("Grizzly Bears", c.ai); }));
+        l.add(play("etb-counters-none-yet", "Thalia's Lieutenant with no other Human", Fid.EXACT, "MAIN2", true, "Thalia's Lieutenant",
+                c -> { c.bf("Plains", 2, c.ai); c.hand("Thalia's Lieutenant", c.ai); c.bf("Grizzly Bears", c.opp); }));
         // #13048: Sleeper Agent gives the opponent a 3/3 that hits them for 2 at each of their upkeeps
         l.add(play("13048", "Sleeper Agent is cast by a deck with no creatures while the AI is not behind on life", Fid.EXACT, "MAIN2", true, "Sleeper Agent",
                 c -> { c.bf("Swamp", c.ai); c.hand("Sleeper Agent", c.ai); }));

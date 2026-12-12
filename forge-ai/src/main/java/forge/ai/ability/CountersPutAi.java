@@ -864,7 +864,7 @@ public class CountersPutAi extends CountersAi {
                             choice = Aggregates.random(list);
                         }
                     } else if (type.equals("M1M1")) {
-                        choice = ComputerUtilCard.getWorstCreatureAI(list);
+                        choice = chooseOwnCreatureForM1M1(list, amount);
                     } else {
                         choice = Aggregates.random(list);
                     }
@@ -905,6 +905,49 @@ public class CountersPutAi extends CountersAi {
         }
 
         return new AiAbilityDecision(100, AiPlayDecision.WillPlay);
+    }
+
+    /**
+     * The AI's creature that loses least from -1/-1 counters it must take (Plague Belcher, Channeler Initiate): the
+     * cheapest one that survives them, so no creature is lost; only when none survives, the worst one.
+     */
+    private static Card chooseOwnCreatureForM1M1(final List<Card> list, final int amount) {
+        final List<Card> survivors = CardLists.filter(list, c -> c.isCreature() && c.getNetToughness() > amount);
+        return ComputerUtilCard.getWorstCreatureAI(survivors.isEmpty() ? list : survivors);
+    }
+
+    /**
+     * Counters are harmless when forced if no target must be on the wrong side: the AI's own side for good counters,
+     * opponents' for bad ones. -1/-1 counters the AI must put on its own creature (Plague Belcher) are a cost the card
+     * prints: acceptable when a creature survives them, the permanent itself included, since it is on the battlefield
+     * when the trigger targets.
+     */
+    @Override
+    public boolean isHarmlessWhenForced(final Player ai, final SpellAbility sa) {
+        if (!sa.usesTargeting() || sa.getTargetRestrictions().canTgtPlayer() || sa.isDividedAsYouChoose()
+                || !sa.hasParam("CounterType") || sa.getParam("CounterType").contains(",")) {
+            return false;
+        }
+        final Card host = sa.getHostCard();
+        final String type = sa.getParam("CounterType");
+        final boolean bad = sa.isCurse() || "M1M1".equals(type);
+        final List<Card> candidates = CardUtil.getValidCardsToTarget(sa);
+        final List<Card> own = CardLists.filterControlledBy(candidates, ai.getYourTeam());
+        if (!candidates.contains(host) && host.isValid(sa.getTargetRestrictions().getValidTgts(), ai, host, sa)) {
+            own.add(host);
+        }
+        final int other = candidates.size() - CardLists.filterControlledBy(candidates, ai.getYourTeam()).size();
+        if (!bad) {
+            return own.size() >= sa.getMinTargets() || other == 0;
+        }
+        if (other >= sa.getMinTargets() || own.isEmpty()) {
+            return true; // the counters go to opponents, or there is nothing of the AI's to put them on
+        }
+        if (!"M1M1".equals(type) || sa.getMinTargets() > 1) {
+            return false;
+        }
+        final int amount = AbilityUtils.calculateAmount(host, sa.getParamOrDefault("CounterNum", "1"), sa);
+        return own.stream().anyMatch(c -> c.isCreature() && c.getNetToughness() > amount);
     }
 
     @Override

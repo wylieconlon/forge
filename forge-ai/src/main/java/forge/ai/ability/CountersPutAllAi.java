@@ -7,6 +7,7 @@ import forge.ai.ComputerUtilCost;
 import forge.ai.SpellAbilityAi;
 import forge.game.ability.AbilityUtils;
 import forge.game.card.Card;
+import forge.game.card.CardCollection;
 import forge.game.card.CardLists;
 import forge.game.phase.PhaseHandler;
 import forge.game.phase.PhaseType;
@@ -123,6 +124,31 @@ public class CountersPutAllAi extends SpellAbilityAi {
     @Override
     public boolean confirmAction(Player player, SpellAbility sa, PlayerActionConfirmMode mode, String message, Map<String, Object> params) {
         return player.getCreaturesInPlay().size() >= player.getWeakestOpponent().getCreaturesInPlay().size();
+    }
+
+    /**
+     * Counters on all are harmless when forced if every card they reach is on the side they are meant for: the AI's own
+     * for good counters, opponents' for bad ones (and nothing reached at all does nothing). The permanent whose trigger
+     * this is will be on the battlefield too.
+     */
+    @Override
+    public boolean isHarmlessWhenForced(final Player ai, final SpellAbility sa) {
+        if (sa.usesTargeting() || !sa.hasParam("ValidCards") || !sa.hasParam("CounterType")) {
+            return false;
+        }
+        final boolean bad = sa.isCurse() || "M1M1".equals(sa.getParam("CounterType"));
+        final Card host = sa.getHostCard();
+        final String valid = sa.getParam("ValidCards");
+        final CardCollection reached = CardLists.getValidCards(ai.getGame().getCardsIn(ZoneType.Battlefield), valid, ai, host, sa);
+        if (!reached.contains(host) && host.isValid(valid, ai, host, sa)) {
+            reached.add(host);
+        }
+        for (final Card c : reached) {
+            if (bad != c.getController().isOpponentOf(ai)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     @Override
