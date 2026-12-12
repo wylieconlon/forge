@@ -227,6 +227,15 @@ public abstract class SpellAbilityAi extends SpellAbilityEffect {
      }
 
     /**
+     * Asked by {@link AiController#checkETBEffects} about a mandatory enters trigger the AI would not choose to run now.
+     * True when running it anyway can't hurt the AI: the trigger is only worth nothing at the moment, which is no reason
+     * to keep the permanent in hand. The default is false, since the trigger may be bad for the AI.
+     */
+    public boolean isHarmlessWhenForced(final Player ai, final SpellAbility sa) {
+        return false;
+    }
+
+    /**
      * Handles the AI decision to play a triggered SpellAbility
      */
     protected AiAbilityDecision doTriggerNoCost(final Player aiPlayer, final SpellAbility sa, final boolean mandatory) {

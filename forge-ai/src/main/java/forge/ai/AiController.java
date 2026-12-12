@@ -453,6 +453,10 @@ public class AiController {
             // These checks only work if the Executing SpellAbility is an Ability_Sub.
             if (exSA instanceof AbilitySub && !doTrigger(exSA, false)) {
                 // AI would not run this trigger if given the chance
+                if (api == null && isHarmlessWhenForced(exSA)) {
+                    // it is only worth nothing now (a pump in main 2): no reason to keep the card in hand
+                    continue;
+                }
                 if (api == null && card.isCreature() && !ComputerUtilAbility.isFullyTargetable(exSA) &&
                         (ComputerUtil.aiLifeInDanger(activator, true, 0) || "BadETB".equals(tr.getParam("AILogic")))) {
                     // trigger will not run due to lack of targets and we 1. desperately need a creature or 2. are happy about that
@@ -3703,6 +3707,24 @@ public class AiController {
             grave.remove(chosen);
         }
         return toExile;
+    }
+
+    /**
+     * Whether a mandatory trigger the AI would not run can't hurt it if it runs anyway: its own step is harmless (see
+     * {@link SpellAbilityAi#isHarmlessWhenForced}), and each later step is harmless too or one the AI accepts as part
+     * of an ability.
+     */
+    private boolean isHarmlessWhenForced(final SpellAbility sa) {
+        if (sa.getApi() == null || !SpellApiToAi.Converter.get(sa).isHarmlessWhenForced(player, sa)) {
+            return false;
+        }
+        for (AbilitySub sub = sa.getSubAbility(); sub != null; sub = sub.getSubAbility()) {
+            final SpellAbilityAi subAi = SpellApiToAi.Converter.get(sub);
+            if (!subAi.isHarmlessWhenForced(player, sub) && !subAi.chkDrawback(player, sub).willingToPlay()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public boolean doTrigger(SpellAbility sa, boolean mandatory) {

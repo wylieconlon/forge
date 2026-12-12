@@ -901,6 +901,15 @@ public class AiReportScenarioTest extends AITest {
                     c.resolveAll();
                     return agent.getController().equals(c.opp) ? null : "Sleeper Agent stayed with " + agent.getController();
                 }));
+        // an enter trigger worth nothing now (a pump after combat) is no reason to keep the permanent in hand, unless it must reach the wrong side
+        l.add(play("etb-pump-self", "The One Ring with its four lands", Fid.EXACT, "MAIN2", true, "The One Ring",
+                c -> { c.bf("Plains", 4, c.ai); c.hand("The One Ring", c.ai); }));
+        l.add(play("etb-pump-target", "Arborea Pegasus after combat, its +1/+1 and flying worth nothing until the next turn", Fid.EXACT, "MAIN2", true, "Arborea Pegasus",
+                c -> { c.bf("Plains", 4, c.ai); c.hand("Arborea Pegasus", c.ai); c.bf("Grizzly Bears", c.opp); }));
+        l.add(play("etb-curse-all", "Massacre Wurm against a lone Grizzly Bears", Fid.EXACT, "MAIN2", true, "Massacre Wurm",
+                c -> { c.bf("Swamp", 6, c.ai); c.hand("Massacre Wurm", c.ai); c.bf("Grizzly Bears", c.opp); }));
+        l.add(noPlay("etb-curse-own", "control: Blister Beetle's -1/-1 would have to go on the AI's own creature", Fid.EXACT, "MAIN2", true, "Blister Beetle",
+                c -> { c.bf("Swamp", 2, c.ai); c.hand("Blister Beetle", c.ai); c.bf("Llanowar Elves", c.ai); }));
         // Discover 5 hits Akroma's Will with four 6/4 creatures against three blockers: flying and double strike are lethal (20 life), so the free cast is taken
         l.add(new Scenario("discover-lethal-pump", "the AI casts Akroma's Will for free from Discover when the pumped attack is lethal", Fid.EXACT, "MAIN1", true,
                 c -> { for (int i = 0; i < 4; i++) { c.bf("Craw Wurm", c.ai).setSickness(false); }

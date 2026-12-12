@@ -685,6 +685,34 @@ public class PumpAllAi extends PumpAiBase {
         return new AiAbilityDecision(100, AiPlayDecision.WillPlay);
     }
 
+    /**
+     * A pump to all is harmless when forced if every card it reaches is on the side it is meant for: the AI's own for a
+     * pump, opponents' for a curse. The permanent whose trigger this is will be on the battlefield too.
+     */
+    @Override
+    public boolean isHarmlessWhenForced(final Player ai, final SpellAbility sa) {
+        if (sa.usesTargeting() || !sa.hasParam("ValidCards")) {
+            return false;
+        }
+        final boolean curse = sa.isCurse();
+        if (!curse && PumpAi.lowersPowerOrToughness(sa)) {
+            return false;
+        }
+        final Card host = sa.getHostCard();
+        final String valid = sa.getParam("ValidCards");
+        final List<ZoneType> zones = ZoneType.listValueOf(sa.getParamOrDefault("PumpZone", "Battlefield"));
+        final CardCollection reached = CardLists.getValidCards(ai.getGame().getCardsIn(zones), valid, ai, host, sa);
+        if (!reached.contains(host) && zones.contains(ZoneType.Battlefield) && host.isValid(valid, ai, host, sa)) {
+            reached.add(host);
+        }
+        for (final Card c : reached) {
+            if (curse != c.getController().isOpponentOf(ai)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     @Override
     protected AiAbilityDecision doTriggerNoCost(Player ai, SpellAbility sa, boolean mandatory) {
         // it might help so take it

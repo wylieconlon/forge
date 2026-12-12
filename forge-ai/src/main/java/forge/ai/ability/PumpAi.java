@@ -596,6 +596,57 @@ public class PumpAi extends PumpAiBase {
         return true;
     }
 
+    /**
+     * A pump is harmless when forced if everything it must reach is on the side it is meant for: the AI's own side for
+     * a pump, opponents' for a curse. The permanent whose trigger this is will be on the battlefield when the trigger
+     * targets, so it counts on the AI's side.
+     */
+    @Override
+    public boolean isHarmlessWhenForced(final Player ai, final SpellAbility sa) {
+        final boolean curse = sa.isCurse();
+        if (!curse && lowersPowerOrToughness(sa)) {
+            return false;
+        }
+        final Card host = sa.getHostCard();
+        if (!sa.usesTargeting()) {
+            // The One Ring (protection for its controller), a creature that pumps itself as it enters
+            final String defined = sa.getParamOrDefault("Defined", "Self");
+            final List<Player> players = AbilityUtils.getDefinedPlayers(host, defined, sa);
+            final List<Card> cards = AbilityUtils.getDefinedCards(host, defined, sa);
+            if (players.isEmpty() && cards.isEmpty()) {
+                return false;
+            }
+            return players.stream().allMatch(p -> curse == p.isOpponentOf(ai))
+                    && cards.stream().allMatch(c -> curse == c.getController().isOpponentOf(ai));
+        }
+        if (sa.getTargetRestrictions().canTgtPlayer()) {
+            return false;
+        }
+        final List<Card> candidates = CardUtil.getValidCardsToTarget(sa);
+        int preferred = CardLists.filterControlledBy(candidates, curse ? ai.getOpponents() : ai.getYourTeam()).size();
+        int wrongSide = candidates.size() - preferred;
+        if (!candidates.contains(host) && host.isValid(sa.getTargetRestrictions().getValidTgts(), ai, host, sa)) {
+            if (curse) {
+                wrongSide++;
+            } else {
+                preferred++;
+            }
+        }
+        // enough targets on the right side, or none on the wrong side (then too few targets means the trigger does nothing)
+        return preferred >= sa.getMinTargets() || wrongSide == 0;
+    }
+
+    /** Whether the pump gives a negative power or toughness change ("+3/-2", or -X). */
+    static boolean lowersPowerOrToughness(final SpellAbility sa) {
+        for (final String param : new String[] {"NumAtt", "NumDef"}) {
+            if (sa.hasParam(param) && (sa.getParam(param).startsWith("-")
+                    || AbilityUtils.calculateAmount(sa.getHostCard(), sa.getParam(param), sa) < 0)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @Override
     protected AiAbilityDecision doTriggerNoCost(Player ai, SpellAbility sa, boolean mandatory) {
         final SpellAbility root = sa.getRootAbility();
