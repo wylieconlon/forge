@@ -1,6 +1,7 @@
 package forge.ai.ability;
 
 import forge.ai.ComputerUtil;
+import forge.ai.ComputerUtilAbility;
 import forge.ai.ComputerUtilCard;
 import forge.game.ability.AbilityUtils;
 import forge.game.ability.ApiType;
@@ -13,6 +14,8 @@ import forge.game.keyword.Keyword;
 import forge.game.player.Player;
 import forge.game.player.PlayerCollection;
 import forge.game.spellability.SpellAbility;
+import forge.game.trigger.Trigger;
+import forge.game.trigger.TriggerType;
 import forge.game.zone.ZoneType;
 
 /**
@@ -166,9 +169,33 @@ public final class SacrificeWorth {
 
     /** What the steps after the sacrifice give, and what the step for "you did not" would have taken. */
     public static int reward(final SpellAbility sa) {
-        int total = 0;
+        int total = exploitReward(sa);
         for (SpellAbility sub = sa.getSubAbility(); sub != null; sub = sub.getSubAbility()) {
             total += value(sub);
+        }
+        return total;
+    }
+
+    /**
+     * Exploit's sacrifice has no steps after it: what it gets is the card's own "when it exploits a creature" trigger.
+     * A reward that needs a target counts only when it has one (Overcharged Amalgam with nothing to counter).
+     */
+    private static int exploitReward(final SpellAbility sa) {
+        final Card host = sa.getHostCard();
+        final Trigger keywordTrigger = sa.getRootAbility().getTrigger();
+        if (host == null || keywordTrigger == null || !keywordTrigger.isKeyword(Keyword.EXPLOIT)) {
+            return 0;
+        }
+        int total = 0;
+        for (final Trigger tr : host.getTriggers()) {
+            if (tr.getMode() != TriggerType.Exploited || !tr.getParamOrDefault("ValidSource", "Card.Self").contains("Self")
+                    || tr.ensureAbility() == null) {
+                continue;
+            }
+            final SpellAbility exploited = tr.ensureAbility().copy(sa.getActivatingPlayer());
+            if (ComputerUtilAbility.isFullyTargetable(exploited)) {
+                total += rewardWithRoot(exploited);
+            }
         }
         return total;
     }

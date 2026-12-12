@@ -7,7 +7,9 @@ import org.testng.annotations.Test;
 import forge.ai.ability.SacrificeWorth;
 import forge.game.ability.AbilityFactory;
 import forge.game.card.Card;
+import forge.game.keyword.Keyword;
 import forge.game.spellability.SpellAbility;
+import forge.game.trigger.Trigger;
 import forge.game.zone.ZoneType;
 
 /** "You may sacrifice a creature. If you do, ...": the reward is weighed against the permanent that would go. */
@@ -61,6 +63,21 @@ public class SacrificeWorthTest extends FlatMcTestBase {
         AssertJUnit.assertTrue("two counters up and two not lost", SacrificeWorth.confirm(ai, maySacrifice(host, plus, minus)));
         AssertJUnit.assertTrue("the reward counts both steps", SacrificeWorth.reward(maySacrifice(host, plus, minus))
                 > SacrificeWorth.reward(maySacrifice(host, plus)));
+    }
+
+    @Test
+    public void exploitCountsTheCardsExploitTrigger() {
+        // Fell Stinger: "When it exploits a creature, target player draws two cards and loses 2 life"
+        final Card stinger = put("Fell Stinger", ai, ZoneType.Battlefield);
+        put("Grizzly Bears", ai, ZoneType.Battlefield);
+        SpellAbility exploit = null;
+        for (final Trigger tr : stinger.getTriggers()) {
+            if (tr.isKeyword(Keyword.EXPLOIT)) {
+                exploit = tr.ensureAbility().copy(ai);
+                exploit.setTrigger(tr);
+            }
+        }
+        AssertJUnit.assertTrue(SacrificeWorth.confirm(ai, exploit));
     }
 
     @Test
