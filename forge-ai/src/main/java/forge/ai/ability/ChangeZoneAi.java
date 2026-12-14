@@ -1852,14 +1852,6 @@ public class ChangeZoneAi extends SpellAbilityAi {
     }
 
     /**
-     * Checks if a permanent threatened by a stack ability or in combat can
-     * be saved by bouncing.
-     * @param ai controlling player
-     * @param sa ChangeZone ability
-     * @param list possible targets
-     * @return target to bounce, null if no good targets
-     */
-    /**
      * A blink that needs more targets than the ones worth blinking (Ghostly Flicker takes exactly two) fills the rest
      * with permanents of the AI's that lose nothing by it: tapped lands first (they come back untapped), then other
      * lands, then other permanents without counters or attachments. A creature is only taken outside the AI's turn
@@ -1886,6 +1878,14 @@ public class ChangeZoneAi extends SpellAbilityAi {
         return sa.getTargets().size() >= sa.getMinTargets();
     }
 
+    /**
+     * Checks if a permanent threatened by a stack ability or in combat can
+     * be saved by bouncing.
+     * @param ai controlling player
+     * @param sa ChangeZone ability
+     * @param list possible targets
+     * @return target to bounce, null if no good targets
+     */
     private static Card canBouncePermanent(final Player ai, SpellAbility sa, CardCollectionView list) {
         Game game = ai.getGame();
         // filter out untargetables
